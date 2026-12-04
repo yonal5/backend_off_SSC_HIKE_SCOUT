@@ -1,0 +1,94 @@
+
+import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
+import User from "../models/User.js";
+import ScoutProfile from "../models/ScoutProfile.js";
+
+function createToken(user) {
+  return jwt.sign(
+    { id: user._id, role: user.role },
+    process.env.JWT_SECRET,
+    { expiresIn: "7d" }
+  );
+}
+
+function publicUser(user) {
+  return {
+    id: user._id,
+    name: user.name,
+    email: user.email,
+    role: user.role
+  };
+}
+
+export async function register(req, res) {
+  try {
+    const { schoolName, email, password } = req.body;
+
+    if (!schoolName?.trim() || !email?.trim() || !password || password.length < 8) {
+      return res.status(400).json({
+        message: "School name, email and password are required. Password must be at least 8 characters."
+      });
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+
+    const existing = await User.findOne({ email: normalizedEmail });
+
+    if (existing) {
+      return res.status(409).json({
+        message: "This email is already registered."
+      });
+    }
+
+    const user = await User.create({
+      name: schoolName.trim(),
+      email: normalizedEmail,
+      passwordHash: await bcrypt.hash(password, 12),
+      role: "client"
+    });
+
+    await ScoutProfile.create({
+      user: user._id,
+      schoolName: schoolName.trim()
+    });
+
+    res.status(201).json({
+      token: createToken(user),
+      user: publicUser(user)
+    });
+
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({
+      message: "Could not create school account."
+    });
+  }
+}
+
+export async function login(req, res) {
+  const { email, password } = req.body;
+
+  const user = await User.findOne({
+    email: email?.trim().toLowerCase()
+  });
+
+  if (
+    !user ||
+    user.isActive === false ||
+    !(await bcrypt.compare(password || "", user.passwordHash))
+  ) {
+    return res.status(401).json({
+      message: "Email or password is incorrect."
+    });
+  }
+
+  res.json({
+    token: createToken(user),
+    user: publicUser(user)
+  });
+}
+
+export async function me(req, res) {
+  res.json({ user: publicUser(req.user) });
+}
