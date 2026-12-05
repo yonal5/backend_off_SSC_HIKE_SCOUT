@@ -152,7 +152,10 @@ export const createParticipant = asyncHandler(async (req, res) => {
   const participant = await Participant.create({
     school, fullName: fullName.trim(), scoutRank: req.body.scoutRank || "",
     age: numberOrNull(req.body.age), gender: req.body.gender || "",
-    guardianName: req.body.guardianName || "", guardianPhone: req.body.guardianPhone || "", notes: req.body.notes || ""
+    guardianName: req.body.guardianName || "", guardianPhone: req.body.guardianPhone || "", notes: req.body.notes || "",
+    mobileNumber: req.body.mobileNumber || "",
+    reviewStatus: req.body.reviewStatus || "Pending",
+    eligibilityStatus: req.body.eligibilityStatus || (req.body.gender === "Female" ? "Needs admin review" : "Pending review")
   });
   await ScoutProfile.findByIdAndUpdate(school, { $inc: { participantCount: 1 } });
   await log(req, "Added participant", "Participant", participant._id, participant.fullName);
@@ -160,9 +163,13 @@ export const createParticipant = asyncHandler(async (req, res) => {
 });
 
 export const updateParticipant = asyncHandler(async (req, res) => {
-  const allowed = ["school", "fullName", "scoutRank", "age", "gender", "guardianName", "guardianPhone", "notes"];
+  const allowed = ["school", "fullName", "scoutRank", "age", "gender", "guardianName", "guardianPhone", "notes", "mobileNumber", "reviewStatus", "eligibilityStatus"];
   const updates = {};
   for (const key of allowed) if (key in req.body) updates[key] = key === "age" ? numberOrNull(req.body[key]) : req.body[key];
+  if ("gender" in updates && !("eligibilityStatus" in updates)) {
+    updates.eligibilityStatus = updates.gender === "Female" ? "Needs admin review" : "Pending review";
+    updates.reviewStatus = "Pending";
+  }
   const existing = await Participant.findById(req.params.id);
   if (!existing) return res.status(404).json({ message: "Participant not found." });
   const oldSchoolId = String(existing.school);
