@@ -1,5 +1,6 @@
 
 import ScoutProfile from "../models/ScoutProfile.js";
+import Participant from "../models/Participant.js";
 
 const fields = [
   "schoolName",
@@ -7,7 +8,6 @@ const fields = [
   "district",
   "schoolPhone",
   "scoutGroup",
-  "participantCount",
   "leaderCount",
   "otherAdultCount",
   "guardianName",
@@ -50,6 +50,8 @@ export async function updateMyProfile(req, res) {
       updates[field] = number;
     }
   }
+
+  updates.participantCount = await Participant.countDocuments({ school: (await ScoutProfile.findOne({ user: req.user._id }))?._id });
 
   const profile = await ScoutProfile.findOneAndUpdate(
     { user: req.user._id },
