@@ -10,7 +10,7 @@ import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 
 import connectDB from "./config/db.js";
-
+import participantRoutes from "./src/routes/participantRoutes.js";
 import authRoutes from "./src/routes/authRoutes.js";
 import profileRoutes from "./src/routes/profileRoutes.js";
 import adminRoutes from "./src/routes/adminRoutes.js";
@@ -59,6 +59,7 @@ app.use(
 );
 
 app.use("/api/profile", profileRoutes);
+app.use("/api/participants", participantRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/uploads", uploadRoutes);
 
