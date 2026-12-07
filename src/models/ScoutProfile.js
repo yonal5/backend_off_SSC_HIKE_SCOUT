@@ -1,4 +1,3 @@
-
 import mongoose from "mongoose";
 
 const scoutProfileSchema = new mongoose.Schema({
@@ -29,6 +28,12 @@ const scoutProfileSchema = new mongoose.Schema({
   contactPersonPosition: { type: String, trim: true, default: "" },
 
   notes: { type: String, default: "" },
+
+  applicationDocuments: {
+    postalIdentity: { type: Boolean, default: false },
+    parentsAcceptance: { type: Boolean, default: false },
+    healthApplication: { type: Boolean, default: false }
+  },
 
   status: {
     type: String,

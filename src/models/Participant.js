@@ -1,4 +1,3 @@
-
 import mongoose from "mongoose";
 
 const participantSchema = new mongoose.Schema({
@@ -15,9 +14,7 @@ const participantSchema = new mongoose.Schema({
   },
   age: {
     type: Number,
-    required: true,
-    min: 1,
-    max: 100
+    required: true
   },
   gender: {
     type: String,

@@ -1,116 +1,156 @@
-
-import Participant from "../models/Participant.js";
+import ScoutRecord from "../models/ScoutRecord.js";
 import ScoutProfile from "../models/ScoutProfile.js";
+import Participant from "../models/Participant.js";
 
-export const getMyParticipants = async (req, res) => {
+export const getMyScoutRecords = async (req, res) => {
   try {
-    const profile = await ScoutProfile.findOne({ user: req.user._id });
+    const profile = await ScoutProfile.findOne({
+      user: req.user._id
+    });
 
     if (!profile) {
-      return res.status(404).json({ message: "School profile not found." });
-    }
-
-    const participants = await Participant.find({
-      school: profile._id
-    }).sort({ createdAt: 1 });
-
-    res.json({ participants });
-  } catch (error) {
-    res.status(500).json({ message: "Could not load participants." });
-  }
-};
-
-
-export const syncParticipants = async (req, res) => {
-  try {
-    const profile = await ScoutProfile.findOne({ user: req.user._id });
-
-    if (!profile) {
-      return res.status(404).json({ message: "School profile not found." });
-    }
-
-    const participants = req.body.participants;
-
-    if (!Array.isArray(participants) || participants.length > 200) {
-      return res.status(400).json({ message: "Invalid participant list." });
-    }
-
-    for (const person of participants) {
-      if (
-        !person.fullName?.trim() ||
-        !Number.isInteger(Number(person.age)) ||
-        Number(person.age) < 1 ||
-        Number(person.age) > 100 ||
-        !["Male", "Female"].includes(person.gender)
-      ) {
-        return res.status(400).json({
-          message: "Every scout needs a valid name, age and gender."
-        });
-      }
-    }
-
-    const existing = await Participant.find({ school: profile._id });
-    const existingIds = new Set(existing.map(p => String(p._id)));
-
-    const submittedIds = participants
-      .filter(person => person._id)
-      .map(person => String(person._id));
-
-    if (submittedIds.some(id => !existingIds.has(id))) {
-      return res.status(400).json({
-        message: "Invalid scout record. Please reload the page."
+      return res.status(404).json({
+        message: "School profile not found."
       });
     }
 
-    const keepIds = [];
+    const records = await ScoutRecord.find({
+      school: profile._id
+    }).sort({
+      recordDate: -1,
+      createdAt: -1
+    });
 
-    for (const person of participants) {
-      const data = {
-        fullName: person.fullName.trim(),
-        age: Number(person.age),
-        gender: person.gender,
-        mobileNumber: person.mobileNumber || "",
-        scoutRank: person.scoutRank || "",
-        eligibilityStatus:
-          person.gender === "Female"
-            ? "Needs admin review"
-            : "Pending review"
-      };
+    res.json({ records });
 
-      if (person._id) {
-        const updated = await Participant.findOneAndUpdate(
-          { _id: person._id, school: profile._id },
-          { $set: data },
-          { new: true, runValidators: true }
-        );
+  } catch (error) {
+    console.error(error);
 
-        keepIds.push(updated._id);
-      } else {
-        const created = await Participant.create({
-          ...data,
-          school: profile._id
-        });
+    res.status(500).json({
+      message: "Could not load scout records."
+    });
+  }
+};
 
-        keepIds.push(created._id);
-      }
+export const createScoutRecord = async (req, res) => {
+  try {
+    const profile = await ScoutProfile.findOne({
+      user: req.user._id
+    });
+
+    if (!profile) {
+      return res.status(404).json({
+        message: "School profile not found."
+      });
     }
 
-    // Remove only scouts removed from the school's submitted list.
-    await Participant.deleteMany({
-      school: profile._id,
-      _id: { $nin: keepIds }
+    const {
+      participantId,
+      category,
+      title,
+      description,
+      recordDate
+    } = req.body;
+
+    if (
+      !participantId ||
+      !["Observation", "Challenge"].includes(category)
+    ) {
+      return res.status(400).json({
+        message: "Select a scout and a valid category."
+      });
+    }
+
+    if (!title?.trim() || !description?.trim()) {
+      return res.status(400).json({
+        message: "Enter a title and description."
+      });
+    }
+
+    const scout = await Participant.findOne({
+      _id: participantId,
+      school: profile._id
     });
 
-    const saved = await Participant.find({
+    if (!scout) {
+      return res.status(404).json({
+        message: "Scout not found in your school."
+      });
+    }
+
+    const oppositeCategory =
+      category === "Observation"
+        ? "Challenge"
+        : "Observation";
+
+    const existingOppositeRecord = await ScoutRecord.findOne({
+      school: profile._id,
+      participant: scout._id,
+      category: oppositeCategory
+    });
+
+    if (existingOppositeRecord) {
+      return res.status(409).json({
+        message: `${scout.fullName} is already assigned to ${oppositeCategory} and cannot be added to ${category}.`
+      });
+    }
+
+    const record = await ScoutRecord.create({
+      school: profile._id,
+      participant: scout._id,
+      scoutName: scout.fullName,
+      category,
+      title: title.trim(),
+      description: description.trim(),
+      ...(recordDate ? { recordDate } : {})
+    });
+
+    res.status(201).json({
+      message: "Scout record saved successfully.",
+      record
+    });
+
+  } catch (error) {
+    console.error("Create scout record:", error);
+
+    res.status(500).json({
+      message: "Could not save scout record."
+    });
+  }
+};
+
+export const deleteScoutRecord = async (req, res) => {
+  try {
+    const profile = await ScoutProfile.findOne({
+      user: req.user._id
+    });
+
+    if (!profile) {
+      return res.status(404).json({
+        message: "School profile not found."
+      });
+    }
+
+    const record = await ScoutRecord.findOneAndDelete({
+      _id: req.params.id,
       school: profile._id
-    }).sort({ createdAt: 1 });
+    });
+
+    if (!record) {
+      return res.status(404).json({
+        message: "Record not found."
+      });
+    }
 
     res.json({
-      message: "Participants saved successfully.",
-      participants: saved
+      message: "Record deleted successfully."
     });
+
   } catch (error) {
-    console.error("Sync participants:", error);
-    res.status(500).json({ message: "Could not save participants." });
+    console.error(error);
+
+    res.status(500).json({
+      message: "Could not delete scout record."
+    });
   }
 };
