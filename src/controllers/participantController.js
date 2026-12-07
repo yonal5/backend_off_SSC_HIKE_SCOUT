@@ -20,6 +20,7 @@ export const getMyParticipants = async (req, res) => {
   }
 };
 
+
 export const syncParticipants = async (req, res) => {
   try {
     const profile = await ScoutProfile.findOne({ user: req.user._id });
@@ -39,6 +40,7 @@ export const syncParticipants = async (req, res) => {
         !person.fullName?.trim() ||
         !Number.isInteger(Number(person.age)) ||
         Number(person.age) < 1 ||
+        Number(person.age) > 100 ||
         !["Male", "Female"].includes(person.gender)
       ) {
         return res.status(400).json({
@@ -47,30 +49,68 @@ export const syncParticipants = async (req, res) => {
       }
     }
 
-    const cleaned = participants.map(person => ({
+    const existing = await Participant.find({ school: profile._id });
+    const existingIds = new Set(existing.map(p => String(p._id)));
+
+    const submittedIds = participants
+      .filter(person => person._id)
+      .map(person => String(person._id));
+
+    if (submittedIds.some(id => !existingIds.has(id))) {
+      return res.status(400).json({
+        message: "Invalid scout record. Please reload the page."
+      });
+    }
+
+    const keepIds = [];
+
+    for (const person of participants) {
+      const data = {
+        fullName: person.fullName.trim(),
+        age: Number(person.age),
+        gender: person.gender,
+        mobileNumber: person.mobileNumber || "",
+        scoutRank: person.scoutRank || "",
+        eligibilityStatus:
+          person.gender === "Female"
+            ? "Needs admin review"
+            : "Pending review"
+      };
+
+      if (person._id) {
+        const updated = await Participant.findOneAndUpdate(
+          { _id: person._id, school: profile._id },
+          { $set: data },
+          { new: true, runValidators: true }
+        );
+
+        keepIds.push(updated._id);
+      } else {
+        const created = await Participant.create({
+          ...data,
+          school: profile._id
+        });
+
+        keepIds.push(created._id);
+      }
+    }
+
+    // Remove only scouts removed from the school's submitted list.
+    await Participant.deleteMany({
       school: profile._id,
-      fullName: person.fullName.trim(),
-      age: Number(person.age),
-      gender: person.gender,
-      mobileNumber: person.mobileNumber || "",
-      scoutRank: person.scoutRank || "",
-      eligibilityStatus:
-        person.gender === "Female"
-          ? "Needs admin review"
-          : "Pending review"
-    }));
+      _id: { $nin: keepIds }
+    });
 
-    await Participant.deleteMany({ school: profile._id });
-
-    const saved = cleaned.length
-      ? await Participant.insertMany(cleaned)
-      : [];
+    const saved = await Participant.find({
+      school: profile._id
+    }).sort({ createdAt: 1 });
 
     res.json({
       message: "Participants saved successfully.",
       participants: saved
     });
   } catch (error) {
+    console.error("Sync participants:", error);
     res.status(500).json({ message: "Could not save participants." });
   }
 };

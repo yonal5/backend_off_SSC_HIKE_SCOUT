@@ -8,7 +8,7 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
-
+import scoutRecordRoutes from "./src/routes/scoutRecordRoutes.js";
 import connectDB from "./config/db.js";
 import participantRoutes from "./src/routes/participantRoutes.js";
 import authRoutes from "./src/routes/authRoutes.js";
@@ -60,6 +60,7 @@ app.use(
 
 app.use("/api/profile", profileRoutes);
 app.use("/api/participants", participantRoutes);
+app.use("/api/scout-records", scoutRecordRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/uploads", uploadRoutes);
 
