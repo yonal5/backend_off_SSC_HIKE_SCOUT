@@ -14,6 +14,10 @@ const fields = [
   "guardianPhone",
   "guardianEmail",
   "guardianRole",
+  "participantCount",
+  "leaders",
+  "guardians",
+  "applicationDocuments",
   "contactPersonName",
   "contactPersonPhone",
   "contactPersonPosition",
@@ -50,8 +54,6 @@ export async function updateMyProfile(req, res) {
       updates[field] = number;
     }
   }
-
-  updates.participantCount = await Participant.countDocuments({ school: (await ScoutProfile.findOne({ user: req.user._id }))?._id });
 
   const profile = await ScoutProfile.findOneAndUpdate(
     { user: req.user._id },

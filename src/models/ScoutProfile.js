@@ -23,6 +23,23 @@ const scoutProfileSchema = new mongoose.Schema({
   guardianEmail: { type: String, trim: true, default: "" },
   guardianRole: { type: String, trim: true, default: "" },
 
+  leaders: [{
+    clientKey: { type: String, default: "" },
+    fullName: { type: String, trim: true, default: "" },
+    age: { type: String, default: "" },
+    gender: { type: String, default: "" },
+    mobileNumber: { type: String, default: "" },
+    role: { type: String, default: "" }
+  }],
+  guardians: [{
+    clientKey: { type: String, default: "" },
+    fullName: { type: String, trim: true, default: "" },
+    age: { type: String, default: "" },
+    gender: { type: String, default: "" },
+    mobileNumber: { type: String, default: "" },
+    role: { type: String, default: "" }
+  }],
+
   contactPersonName: { type: String, trim: true, default: "" },
   contactPersonPhone: { type: String, trim: true, default: "" },
   contactPersonPosition: { type: String, trim: true, default: "" },
@@ -30,6 +47,7 @@ const scoutProfileSchema = new mongoose.Schema({
   notes: { type: String, default: "" },
 
   applicationDocuments: {
+    birthCertificate: { type: Boolean, default: false },
     postalIdentity: { type: Boolean, default: false },
     parentsAcceptance: { type: Boolean, default: false },
     healthApplication: { type: Boolean, default: false }

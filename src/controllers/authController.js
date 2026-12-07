@@ -1,4 +1,3 @@
-
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import User from "../models/User.js";
@@ -6,7 +5,7 @@ import ScoutProfile from "../models/ScoutProfile.js";
 
 function createToken(user) {
   return jwt.sign(
-    { id: user._id, role: user.role },
+    { id: user._id },
     process.env.JWT_SECRET,
     { expiresIn: "7d" }
   );
@@ -17,7 +16,8 @@ function publicUser(user) {
     id: user._id,
     name: user.name,
     email: user.email,
-    role: user.role
+    role: user.role,
+    adminType: user.adminType || null
   };
 }
 
@@ -25,7 +25,12 @@ export async function register(req, res) {
   try {
     const { schoolName, email, password } = req.body;
 
-    if (!schoolName?.trim() || !email?.trim() || !password || password.length < 8) {
+    if (
+      !schoolName?.trim() ||
+      !email?.trim() ||
+      !password ||
+      password.length < 8
+    ) {
       return res.status(400).json({
         message: "School name, email and password are required. Password must be at least 8 characters."
       });
@@ -45,7 +50,8 @@ export async function register(req, res) {
       name: schoolName.trim(),
       email: normalizedEmail,
       passwordHash: await bcrypt.hash(password, 12),
-      role: "client"
+      role: "client",
+      adminType: null
     });
 
     await ScoutProfile.create({
@@ -53,42 +59,68 @@ export async function register(req, res) {
       schoolName: schoolName.trim()
     });
 
-    res.status(201).json({
+    return res.status(201).json({
       token: createToken(user),
       user: publicUser(user)
     });
-
   } catch (error) {
     console.error(error);
-    res.status(500).json({
+
+    return res.status(500).json({
       message: "Could not create school account."
     });
   }
 }
 
 export async function login(req, res) {
-  const { email, password } = req.body;
+  try {
+    const { email, password, expectedAdminType } = req.body;
 
-  const user = await User.findOne({
-    email: email?.trim().toLowerCase()
-  });
+    const user = await User.findOne({
+      email: email?.trim().toLowerCase()
+    });
 
-  if (
-    !user ||
-    user.isActive === false ||
-    !(await bcrypt.compare(password || "", user.passwordHash))
-  ) {
-    return res.status(401).json({
-      message: "Email or password is incorrect."
+    if (
+      !user ||
+      user.isActive === false ||
+      !(await bcrypt.compare(password || "", user.passwordHash))
+    ) {
+      return res.status(401).json({
+        message: "Email or password is incorrect."
+      });
+    }
+
+    // Department login pages accept only their own admin account.
+    if (expectedAdminType) {
+      if (
+        user.role !== "admin" ||
+        user.adminType !== expectedAdminType
+      ) {
+        return res.status(403).json({
+          message: "This account does not have access to this admin department."
+        });
+      }
+    } else if (user.role === "admin") {
+      return res.status(403).json({
+        message: "Please use your department's admin login page."
+      });
+    }
+
+    return res.json({
+      token: createToken(user),
+      user: publicUser(user)
+    });
+  } catch (error) {
+    console.error(error);
+
+    return res.status(500).json({
+      message: "Login failed."
     });
   }
-
-  res.json({
-    token: createToken(user),
-    user: publicUser(user)
-  });
 }
 
 export async function me(req, res) {
-  res.json({ user: publicUser(req.user) });
+  return res.json({
+    user: publicUser(req.user)
+  });
 }

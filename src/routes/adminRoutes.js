@@ -1,46 +1,181 @@
 import { Router } from "express";
-import { protect, adminOnly } from "../middleware/auth.js";
 import {
-  dashboard, listClients, createClient, updateClient, setClientActive, deleteClient,
-  listParticipants, createParticipant, updateParticipant, deleteParticipant,
-  listEvents, createEvent, updateEvent, deleteEvent,
-  listScores, createScore, updateScore, deleteScore,
-  listCertificates, createCertificate, updateCertificate, deleteCertificate,
-  leaderboard, activityLog, exportData
+  protect,
+  adminOnly,
+  allowAdminTypes,
+  mainAdminOnly
+} from "../middleware/auth.js";
+import {
+  listAdminAccounts,
+  saveAdminAccount
+} from "../controllers/adminAccountController.js";
+import {
+  dashboard,
+  listClients,
+  createClient,
+  updateClient,
+  setClientActive,
+  deleteClient,
+
+  listParticipants,
+  createParticipant,
+  updateParticipant,
+  deleteParticipant,
+
+  listEvents,
+  createEvent,
+  updateEvent,
+  deleteEvent,
+
+  listScores,
+  createScore,
+  updateScore,
+  deleteScore,
+
+  listCertificates,
+  createCertificate,
+  updateCertificate,
+  deleteCertificate,
+
+  leaderboard,
+  activityLog,
+  exportData
 } from "../controllers/adminController.js";
 
 const router = Router();
+
 router.use(protect, adminOnly);
 
-router.get("/dashboard", dashboard);
-router.get("/clients", listClients);
-router.post("/clients", createClient);
-router.patch("/clients/:id", updateClient);
-router.patch("/users/:userId/active", setClientActive);
-router.delete("/clients/:id", deleteClient);
+// Main dashboard and system-wide reports
+router.get("/dashboard", mainAdminOnly, dashboard);
+router.get("/activity", mainAdminOnly, activityLog);
+router.get("/export", mainAdminOnly, exportData);
 
-router.get("/participants", listParticipants);
-router.post("/participants", createParticipant);
-router.patch("/participants/:id", updateParticipant);
-router.delete("/participants/:id", deleteParticipant);
+// Registration Centre
+router.get(
+  "/clients",
+  allowAdminTypes("registration"),
+  listClients
+);
 
-router.get("/events", listEvents);
-router.post("/events", createEvent);
-router.patch("/events/:id", updateEvent);
-router.delete("/events/:id", deleteEvent);
+router.post(
+  "/clients",
+  allowAdminTypes("registration"),
+  createClient
+);
 
-router.get("/scores", listScores);
-router.post("/scores", createScore);
-router.patch("/scores/:id", updateScore);
-router.delete("/scores/:id", deleteScore);
+router.patch(
+  "/clients/:id",
+  allowAdminTypes("registration"),
+  updateClient
+);
 
-router.get("/certificates", listCertificates);
-router.post("/certificates", createCertificate);
-router.patch("/certificates/:id", updateCertificate);
-router.delete("/certificates/:id", deleteCertificate);
+router.patch(
+  "/users/:userId/active",
+  allowAdminTypes("registration"),
+  setClientActive
+);
 
-router.get("/leaderboard", leaderboard);
-router.get("/activity", activityLog);
-router.get("/export", exportData);
+router.delete(
+  "/clients/:id",
+  allowAdminTypes("registration"),
+  deleteClient
+);
 
+router.get(
+  "/participants",
+  allowAdminTypes("registration", "event"),
+  listParticipants
+);
+
+router.post(
+  "/participants",
+  allowAdminTypes("registration"),
+  createParticipant
+);
+
+router.patch(
+  "/participants/:id",
+  allowAdminTypes("registration"),
+  updateParticipant
+);
+
+router.delete(
+  "/participants/:id",
+  allowAdminTypes("registration"),
+  deleteParticipant
+);
+
+// Event Organisers
+router.get(
+  "/events",
+  allowAdminTypes("event"),
+  listEvents
+);
+
+router.post(
+  "/events",
+  allowAdminTypes("event"),
+  createEvent
+);
+
+router.patch(
+  "/events/:id",
+  allowAdminTypes("event"),
+  updateEvent
+);
+
+router.delete(
+  "/events/:id",
+  allowAdminTypes("event"),
+  deleteEvent
+);
+
+// Checkpoint Assessors
+router.get(
+  "/scores",
+  allowAdminTypes("checkpoint"),
+  listScores
+);
+
+router.post(
+  "/scores",
+  allowAdminTypes("checkpoint"),
+  createScore
+);
+
+router.patch(
+  "/scores/:id",
+  allowAdminTypes("checkpoint"),
+  updateScore
+);
+
+router.delete(
+  "/scores/:id",
+  allowAdminTypes("checkpoint"),
+  deleteScore
+);
+
+router.get(
+  "/leaderboard",
+  allowAdminTypes("checkpoint", "event"),
+  leaderboard
+);
+
+// Certificates remain Main Admin controlled
+router.get("/certificates", mainAdminOnly, listCertificates);
+router.post("/certificates", mainAdminOnly, createCertificate);
+router.patch("/certificates/:id", mainAdminOnly, updateCertificate);
+router.delete("/certificates/:id", mainAdminOnly, deleteCertificate);
+router.get(
+  "/accounts",
+  mainAdminOnly,
+  listAdminAccounts
+);
+
+router.put(
+  "/accounts/:adminType",
+  mainAdminOnly,
+  saveAdminAccount
+);
 export default router;
