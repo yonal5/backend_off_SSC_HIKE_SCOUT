@@ -1,3 +1,4 @@
+
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import User from "../models/User.js";
@@ -38,7 +39,9 @@ export async function register(req, res) {
 
     const normalizedEmail = email.trim().toLowerCase();
 
-    const existing = await User.findOne({ email: normalizedEmail });
+    const existing = await User.findOne({
+      email: normalizedEmail
+    });
 
     if (existing) {
       return res.status(409).json({
@@ -74,7 +77,11 @@ export async function register(req, res) {
 
 export async function login(req, res) {
   try {
-    const { email, password, expectedAdminType } = req.body;
+    const {
+      email,
+      password,
+      loginMode
+    } = req.body;
 
     const user = await User.findOne({
       email: email?.trim().toLowerCase()
@@ -90,20 +97,26 @@ export async function login(req, res) {
       });
     }
 
-    // Department login pages accept only their own admin account.
-    if (expectedAdminType) {
-      if (
-        user.role !== "admin" ||
-        user.adminType !== expectedAdminType
-      ) {
+    if (loginMode === "admin") {
+      // Any active administrator can use any department login page.
+      if (user.role !== "admin") {
         return res.status(403).json({
-          message: "This account does not have access to this admin department."
+          message: "Administrator account required."
         });
       }
-    } else if (user.role === "admin") {
-      return res.status(403).json({
-        message: "Please use your department's admin login page."
-      });
+    } else {
+      // School login must not be used by administrator accounts.
+      if (user.role === "admin") {
+        return res.status(403).json({
+          message: "Please use an administrator login page."
+        });
+      }
+
+      if (user.role !== "client") {
+        return res.status(403).json({
+          message: "This account cannot use school login."
+        });
+      }
     }
 
     return res.json({
