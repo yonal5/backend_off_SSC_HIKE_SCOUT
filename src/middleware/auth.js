@@ -44,6 +44,17 @@ export function adminOnly(req, res, next) {
 }
 
 // Main Admin automatically has access to every department.
+
+export function adminOnly(req, res, next) {
+  if (req.user?.role !== "admin") {
+    return res.status(403).json({
+      message: "Admin access required."
+    });
+  }
+
+  next();
+}
+
 export function allowAdminTypes(...allowedTypes) {
   return (req, res, next) => {
     if (req.user?.role !== "admin") {
@@ -64,6 +75,19 @@ export function allowAdminTypes(...allowedTypes) {
 
     next();
   };
+}
+
+export function mainAdminOnly(req, res, next) {
+  if (
+    req.user?.role !== "admin" ||
+    req.user?.adminType !== "main"
+  ) {
+    return res.status(403).json({
+      message: "Main Administrator access required."
+    });
+  }
+
+  next();
 }
 
 export function mainAdminOnly(req, res, next) {
