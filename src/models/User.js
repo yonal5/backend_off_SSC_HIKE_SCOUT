@@ -29,7 +29,7 @@ const userSchema = new mongoose.Schema({
 
   adminType: {
     type: String,
-    enum: ["main", "registration", "event", "checkpoint", null],
+    enum: ["main", "registration", "event", "checkpoint", null],     
     default: null
   },
 
