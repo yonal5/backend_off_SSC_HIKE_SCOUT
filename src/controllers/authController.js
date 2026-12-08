@@ -21,15 +21,7 @@
       adminType: user.adminType || null
     };
   }
-function publicUser(user) {
-  return {
-    id: user._id,
-    name: user.name,
-    email: user.email,
-    role: user.role,
-    adminType: user.adminType || null
-  };
-}
+
   export async function register(req, res) {
     try {
       const { schoolName, email, password } = req.body;
