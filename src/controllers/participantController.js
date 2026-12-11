@@ -51,6 +51,7 @@ export const syncParticipants = async (req, res) => {
 
     const existing = await Participant.find({ school: profile._id });
     const existingIds = new Set(existing.map(p => String(p._id)));
+    const existingById = new Map(existing.map(p => [String(p._id), p]));
 
     const submittedIds = participants
       .filter(person => person._id)
@@ -78,6 +79,10 @@ export const syncParticipants = async (req, res) => {
       };
 
       if (person._id) {
+        const prior = existingById.get(String(person._id));
+        const changed = ["fullName", "age", "gender", "scoutRank"].some(key => String(prior[key] ?? "") !== String(data[key] ?? ""));
+        if (changed) data.reviewStatus = "Pending";
+        else data.eligibilityStatus = prior.eligibilityStatus;
         const updated = await Participant.findOneAndUpdate(
           { _id: person._id, school: profile._id },
           { $set: data },

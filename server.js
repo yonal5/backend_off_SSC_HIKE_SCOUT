@@ -1,9 +1,13 @@
 import dns from "node:dns";
-
+import hikeRoutes from "./src/routes/hikeRoutes.js";
+import HikeCheckpoint from "./src/models/HikeCheckpoint.js";
+import HikeScan from "./src/models/HikeScan.js";
 dns.setServers(["8.8.8.8", "8.8.4.4"]);
-
+import qrRoutes from "./src/routes/qrRoutes.js";
+import QRPass from "./src/models/QRPass.js";
 import "dotenv/config";
-
+import offlineRoutes from "./src/routes/offlineRoutes.js";
+import OfflineReceipt from "./src/models/OfflineReceipt.js";
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -58,13 +62,15 @@ app.use(
   }),
   authRoutes
 );
-
+app.use("/api/offline", offlineRoutes);
 app.use("/api/profile", profileRoutes);
 app.use("/api/participants", participantRoutes);
 app.use("/api/scout-records", scoutRecordRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/uploads", uploadRoutes);
 app.use("/api/notifications", notificationRoutes);
+app.use("/api/qr", qrRoutes);
+app.use("/api/hike", hikeRoutes);
 
 app.get("/api/health", (_req, res) => {
   res.json({
@@ -82,15 +88,26 @@ app.use((err, _req, res, _next) => {
 
 const PORT = process.env.PORT || 5000;
 
+
 async function startServer() {
   try {
     await connectDB();
 
+    await Promise.all([
+      HikeCheckpoint.createIndexes(),
+      HikeScan.createIndexes()
+    ]);
+
     app.listen(PORT, () => {
       console.log(`Server running on port ${PORT}`);
     });
+
   } catch (error) {
-    console.error("Server startup failed:", error.message);
+    console.error(
+      "Server startup failed:",
+      error.message
+    );
+
     process.exit(1);
   }
 }
