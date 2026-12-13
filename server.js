@@ -1,6 +1,7 @@
 
 import "dotenv/config";
-
+import adminChatRoutes from "./src/routes/adminChatRoutes.js";
+import AdminChatMessage from "./src/models/AdminChatMessage.js";
 import dns from "node:dns";
 import express from "express";
 import cors from "cors";
@@ -171,6 +172,7 @@ app.use("/api/participants", participantRoutes);
 
 app.use("/api/scout-records", scoutRecordRoutes);
 
+app.use("/api/admin-chat", adminChatRoutes);
 // ========================================
 // ADMINISTRATION
 // ========================================
