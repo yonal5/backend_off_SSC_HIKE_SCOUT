@@ -133,20 +133,25 @@ export const issueQRPass = asyncHandler(
       });
     }
 
-    let pass;
-    try {
-      pass = await QRPass.findOneAndUpdate(
-        { school: schoolId, isActive: false },
-        { $set: { token: generateToken(), isActive: true, issuedBy: req.user._id, issuedAt: new Date(), revokedAt: null } },
-        { new: true, runValidators: true }
-      );
-      if (!pass) pass = await QRPass.create({ school: schoolId, token: generateToken(), issuedBy: req.user._id });
-    } catch (error) {
-      if (error.code !== 11000) throw error;
-      pass = await QRPass.findOne({ school: schoolId, isActive: true });
-      if (!pass) return res.status(409).json({ message: "Pass changed concurrently. Refresh and retry." });
-      return res.json({ message: "School already has an active QR pass.", pass });
-    }
+    const pass = await QRPass.findOneAndUpdate(
+      {
+        school: schoolId
+      },
+      {
+        $set: {
+          token: generateToken(),
+          isActive: true,
+          issuedBy: req.user._id,
+          issuedAt: new Date(),
+          revokedAt: null
+        }
+      },
+      {
+        new: true,
+        upsert: true,
+        runValidators: true
+      }
+    );
 
     res.status(201).json({
       message: "QR pass issued successfully.",
