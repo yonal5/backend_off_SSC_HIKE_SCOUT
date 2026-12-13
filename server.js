@@ -8,9 +8,11 @@ import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 
 // DATABASE CONNECTION
+
 import connectDB from "./config/db.js";
 
 // EXISTING ROUTES
+
 import authRoutes from "./src/routes/authRoutes.js";
 import profileRoutes from "./src/routes/profileRoutes.js";
 import participantRoutes from "./src/routes/participantRoutes.js";
@@ -20,21 +22,29 @@ import uploadRoutes from "./src/routes/uploadRoutes.js";
 import notificationRoutes from "./src/routes/notificationRoutes.js";
 
 // OFFLINE SYSTEM
+
 import offlineRoutes from "./src/routes/offlineRoutes.js";
 import OfflineReceipt from "./src/models/OfflineReceipt.js";
 
 // QR PASS SYSTEM
+
 import qrRoutes from "./src/routes/qrRoutes.js";
 import QRPass from "./src/models/QRPass.js";
 
 // HIKE SCANNER SYSTEM
+
 import hikeRoutes from "./src/routes/hikeRoutes.js";
 import HikeCheckpoint from "./src/models/HikeCheckpoint.js";
 import HikeScan from "./src/models/HikeScan.js";
 
 // EMERGENCY SOS SYSTEM
+
 import emergencyRoutes from "./src/routes/emergencyRoutes.js";
 import EmergencyIncident from "./src/models/EmergencyIncident.js";
+
+// INTERACTIVE HIKE MAP
+
+import hikeMapRoutes from "./src/routes/hikeMapRoutes.js";
 
 // ========================================
 // DNS CONFIGURATION
@@ -51,15 +61,12 @@ dns.setServers([
 
 const app = express();
 
-// Trust Render's reverse proxy
 if (process.env.RENDER === "true") {
   app.set("trust proxy", 1);
 }
 
-// Disable unnecessary Express header
 app.disable("x-powered-by");
 
-// Security middleware
 app.use(helmet());
 
 // ========================================
@@ -88,6 +95,7 @@ console.log(
 app.use(
   cors({
     origin(origin, callback) {
+
       const normalizedOrigin =
         origin?.replace(/\/+$/, "");
 
@@ -154,97 +162,75 @@ app.use(
 );
 
 // ========================================
-// SCHOOL REGISTRATION SYSTEM
+// SCHOOL REGISTRATION
 // ========================================
 
-app.use(
-  "/api/profile",
-  profileRoutes
-);
+app.use("/api/profile", profileRoutes);
 
-app.use(
-  "/api/participants",
-  participantRoutes
-);
+app.use("/api/participants", participantRoutes);
 
-app.use(
-  "/api/scout-records",
-  scoutRecordRoutes
-);
+app.use("/api/scout-records", scoutRecordRoutes);
 
 // ========================================
-// ADMINISTRATION SYSTEM
+// ADMINISTRATION
 // ========================================
 
-app.use(
-  "/api/admin",
-  adminRoutes
-);
+app.use("/api/admin", adminRoutes);
 
 // ========================================
-// FILE UPLOAD SYSTEM
+// FILE UPLOADS
 // ========================================
 
-app.use(
-  "/api/uploads",
-  uploadRoutes
-);
+app.use("/api/uploads", uploadRoutes);
 
 // ========================================
-// NOTIFICATION SYSTEM
+// NOTIFICATIONS
 // ========================================
 
-app.use(
-  "/api/notifications",
-  notificationRoutes
-);
+app.use("/api/notifications", notificationRoutes);
 
 // ========================================
-// OFFLINE SYNCHRONISATION SYSTEM
+// OFFLINE SYNCHRONISATION
 // ========================================
 
-app.use(
-  "/api/offline",
-  offlineRoutes
-);
+app.use("/api/offline", offlineRoutes);
 
 // ========================================
 // QR PASS MANAGEMENT
 // ========================================
 
-app.use(
-  "/api/qr",
-  qrRoutes
-);
+app.use("/api/qr", qrRoutes);
 
 // ========================================
-// HIKE SCANNER AND TRACKING
+// HIKE SCANNER
 // ========================================
 
-app.use(
-  "/api/hike",
-  hikeRoutes
-);
+app.use("/api/hike", hikeRoutes);
 
 // ========================================
-// EMERGENCY SOS SYSTEM
+// EMERGENCY SOS
 // ========================================
 
-app.use(
-  "/api/emergency",
-  emergencyRoutes
-);
+app.use("/api/emergency", emergencyRoutes);
+
+// ========================================
+// INTERACTIVE HIKE ROUTE MAP
+// ========================================
+
+app.use("/api/hike-map", hikeMapRoutes);
 
 // ========================================
 // ROOT ENDPOINT
 // ========================================
 
 app.get("/", (_req, res) => {
+
   res.json({
     status: "online",
     service: "GLGMCT Scout Hike API",
     message: "Make it count."
   });
+
 });
 
 // ========================================
@@ -252,10 +238,12 @@ app.get("/", (_req, res) => {
 // ========================================
 
 app.get("/api/health", (_req, res) => {
+
   res.json({
     status: "ok",
     service: "scout-hike-api"
   });
+
 });
 
 // ========================================
@@ -263,9 +251,11 @@ app.get("/api/health", (_req, res) => {
 // ========================================
 
 app.use("/api", (_req, res) => {
+
   res.status(404).json({
     message: "API endpoint not found."
   });
+
 });
 
 // ========================================
@@ -273,6 +263,7 @@ app.use("/api", (_req, res) => {
 // ========================================
 
 app.use((err, _req, res, next) => {
+
   console.error("SERVER ERROR:", err);
 
   if (res.headersSent) {
@@ -295,6 +286,7 @@ app.use((err, _req, res, next) => {
   res.status(status).json({
     message
   });
+
 });
 
 // ========================================
@@ -308,16 +300,23 @@ const PORT = process.env.PORT || 5000;
 // ========================================
 
 async function initialiseIndexes() {
+
   console.log(
     "Initialising database indexes..."
   );
 
   await Promise.all([
+
     OfflineReceipt.createIndexes(),
+
     QRPass.createIndexes(),
+
     HikeCheckpoint.createIndexes(),
+
     HikeScan.createIndexes(),
+
     EmergencyIncident.createIndexes()
+
   ]);
 
   console.log(
@@ -330,26 +329,24 @@ async function initialiseIndexes() {
 // ========================================
 
 async function startServer() {
+
   try {
+
     console.log(
       "Starting GLGMCT backend..."
     );
 
-    // Connect to MongoDB
     await connectDB();
 
-    // Prepare database indexes
     await initialiseIndexes();
 
-    // Start Express server
     app.listen(PORT, () => {
+
       console.log(
         "========================================"
       );
 
-      console.log(
-        "GLGMCT BACKEND ONLINE"
-      );
+      console.log("GLGMCT BACKEND ONLINE");
 
       console.log(
         `Server running on port ${PORT}`
@@ -367,19 +364,23 @@ async function startServer() {
       console.log("QR Pass Management    : READY");
       console.log("Hike Scanner          : READY");
       console.log("Emergency SOS         : READY");
+      console.log("Hike Route Map        : READY");
 
       console.log(
         "========================================"
       );
+
     });
 
   } catch (error) {
+
     console.error(
       "Server startup failed:",
-      error
+      error.message
     );
 
     process.exit(1);
+
   }
 }
 
