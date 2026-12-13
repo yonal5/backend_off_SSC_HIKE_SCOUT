@@ -14,6 +14,7 @@ import connectDB from "./config/db.js";
 
 // EXISTING ROUTES
 
+import activityCentreRoutes from "./src/routes/activityCentreRoutes.js";
 import authRoutes from "./src/routes/authRoutes.js";
 import profileRoutes from "./src/routes/profileRoutes.js";
 import participantRoutes from "./src/routes/participantRoutes.js";
@@ -176,6 +177,7 @@ app.use("/api/admin-chat", adminChatRoutes);
 // ========================================
 // ADMINISTRATION
 // ========================================
+app.use("/api/activity-centre", activityCentreRoutes);
 
 app.use("/api/admin", adminRoutes);
 
