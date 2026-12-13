@@ -13,3 +13,4 @@ export function validateMessage(body) {
   if (!isPeer(peer) || !text || text.length > 2000 || typeof clientId !== "string" || !/^[a-zA-Z0-9_-]{16,80}$/.test(clientId)) return null;
   return { peer, text, clientId };
 }
+ 
