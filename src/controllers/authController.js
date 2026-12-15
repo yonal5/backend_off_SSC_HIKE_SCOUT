@@ -12,15 +12,21 @@
     );
   }
 
+  
   function publicUser(user) {
     return {
       id: user._id,
       name: user.name,
       email: user.email,
       role: user.role,
-      adminType: user.adminType || null
+      adminType: user.adminType || null,
+      avatarUrl:
+        user.role === "admin"
+          ? user.avatarUrl || ""
+          : ""
     };
   }
+
 
   export async function register(req, res) {
     try {
