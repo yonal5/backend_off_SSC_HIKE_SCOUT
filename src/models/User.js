@@ -45,7 +45,7 @@ const userSchema = new mongoose.Schema({
   avatarUrl: {
     type: String,
     trim: true,
-    default: "",
+    default: "/school-logo.png",
     maxlength: 250,
     match: /^(?:\/[A-Za-z0-9_-]+\.(png|jpe?g|webp|gif|svg))?$/i
   },
