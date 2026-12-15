@@ -1,20 +1,21 @@
 
 import "dotenv/config";
-import adminChatRoutes from "./src/routes/adminChatRoutes.js";
-import AdminChatMessage from "./src/models/AdminChatMessage.js";
 import dns from "node:dns";
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 
+// ========================================
 // DATABASE CONNECTION
+// ========================================
 
 import connectDB from "./config/db.js";
 
+// ========================================
 // EXISTING ROUTES
+// ========================================
 
-import activityCentreRoutes from "./src/routes/activityCentreRoutes.js";
 import authRoutes from "./src/routes/authRoutes.js";
 import profileRoutes from "./src/routes/profileRoutes.js";
 import participantRoutes from "./src/routes/participantRoutes.js";
@@ -23,30 +24,59 @@ import adminRoutes from "./src/routes/adminRoutes.js";
 import uploadRoutes from "./src/routes/uploadRoutes.js";
 import notificationRoutes from "./src/routes/notificationRoutes.js";
 
+// ========================================
+// ADMIN CHAT
+// ========================================
+
+import adminChatRoutes from "./src/routes/adminChatRoutes.js";
+import AdminChatMessage from "./src/models/AdminChatMessage.js";
+
+// ========================================
+// ADVANCED ACTIVITY LOGS
+// ========================================
+
+import activityCentreRoutes from "./src/routes/activityCentreRoutes.js";
+
+// ========================================
 // OFFLINE SYSTEM
+// ========================================
 
 import offlineRoutes from "./src/routes/offlineRoutes.js";
 import OfflineReceipt from "./src/models/OfflineReceipt.js";
 
+// ========================================
 // QR PASS SYSTEM
+// ========================================
 
 import qrRoutes from "./src/routes/qrRoutes.js";
 import QRPass from "./src/models/QRPass.js";
 
+// ========================================
 // HIKE SCANNER SYSTEM
+// ========================================
 
 import hikeRoutes from "./src/routes/hikeRoutes.js";
 import HikeCheckpoint from "./src/models/HikeCheckpoint.js";
 import HikeScan from "./src/models/HikeScan.js";
 
+// ========================================
 // EMERGENCY SOS SYSTEM
+// ========================================
 
 import emergencyRoutes from "./src/routes/emergencyRoutes.js";
 import EmergencyIncident from "./src/models/EmergencyIncident.js";
 
+// ========================================
 // INTERACTIVE HIKE MAP
+// ========================================
 
 import hikeMapRoutes from "./src/routes/hikeMapRoutes.js";
+
+// ========================================
+// PHASE 2 — FIVE NEW FEATURES
+// ========================================
+
+import phase2Routes from "./src/routes/phase2Routes.js";
 
 // ========================================
 // DNS CONFIGURATION
@@ -97,7 +127,6 @@ console.log(
 app.use(
   cors({
     origin(origin, callback) {
-
       const normalizedOrigin =
         origin?.replace(/\/+$/, "");
 
@@ -173,13 +202,23 @@ app.use("/api/participants", participantRoutes);
 
 app.use("/api/scout-records", scoutRecordRoutes);
 
-app.use("/api/admin-chat", adminChatRoutes);
 // ========================================
 // ADMINISTRATION
 // ========================================
-app.use("/api/activity-centre", activityCentreRoutes);
 
 app.use("/api/admin", adminRoutes);
+
+// ========================================
+// ADMIN CHAT
+// ========================================
+
+app.use("/api/admin-chat", adminChatRoutes);
+
+// ========================================
+// ADVANCED ACTIVITY LOGS
+// ========================================
+
+app.use("/api/activity-centre", activityCentreRoutes);
 
 // ========================================
 // FILE UPLOADS
@@ -224,17 +263,27 @@ app.use("/api/emergency", emergencyRoutes);
 app.use("/api/hike-map", hikeMapRoutes);
 
 // ========================================
+// PHASE 2 FEATURES
+// ========================================
+
+// Registration Checklist
+// Live Event Schedule
+// Printable Registration Pack
+// Staff Duty Roster
+// Event Settings Centre
+
+app.use("/api/phase2", phase2Routes);
+
+// ========================================
 // ROOT ENDPOINT
 // ========================================
 
 app.get("/", (_req, res) => {
-
   res.json({
     status: "online",
     service: "GLGMCT Scout Hike API",
     message: "Make it count."
   });
-
 });
 
 // ========================================
@@ -242,12 +291,10 @@ app.get("/", (_req, res) => {
 // ========================================
 
 app.get("/api/health", (_req, res) => {
-
   res.json({
     status: "ok",
     service: "scout-hike-api"
   });
-
 });
 
 // ========================================
@@ -255,11 +302,9 @@ app.get("/api/health", (_req, res) => {
 // ========================================
 
 app.use("/api", (_req, res) => {
-
   res.status(404).json({
     message: "API endpoint not found."
   });
-
 });
 
 // ========================================
@@ -267,7 +312,6 @@ app.use("/api", (_req, res) => {
 // ========================================
 
 app.use((err, _req, res, next) => {
-
   console.error("SERVER ERROR:", err);
 
   if (res.headersSent) {
@@ -290,7 +334,6 @@ app.use((err, _req, res, next) => {
   res.status(status).json({
     message
   });
-
 });
 
 // ========================================
@@ -304,13 +347,11 @@ const PORT = process.env.PORT || 5000;
 // ========================================
 
 async function initialiseIndexes() {
-
   console.log(
     "Initialising database indexes..."
   );
 
   await Promise.all([
-
     OfflineReceipt.createIndexes(),
 
     QRPass.createIndexes(),
@@ -319,8 +360,9 @@ async function initialiseIndexes() {
 
     HikeScan.createIndexes(),
 
-    EmergencyIncident.createIndexes()
+    EmergencyIncident.createIndexes(),
 
+    AdminChatMessage.createIndexes()
   ]);
 
   console.log(
@@ -333,9 +375,7 @@ async function initialiseIndexes() {
 // ========================================
 
 async function startServer() {
-
   try {
-
     console.log(
       "Starting GLGMCT backend..."
     );
@@ -345,9 +385,8 @@ async function startServer() {
     await initialiseIndexes();
 
     app.listen(PORT, () => {
-
       console.log(
-        "========================================"
+        "============================================"
       );
 
       console.log("GLGMCT BACKEND ONLINE");
@@ -357,34 +396,43 @@ async function startServer() {
       );
 
       console.log(
-        "========================================"
+        "============================================"
       );
 
-      console.log("Authentication        : READY");
-      console.log("School Registration   : READY");
-      console.log("Administration        : READY");
-      console.log("Notifications         : READY");
-      console.log("Offline Sync          : READY");
-      console.log("QR Pass Management    : READY");
-      console.log("Hike Scanner          : READY");
-      console.log("Emergency SOS         : READY");
-      console.log("Hike Route Map        : READY");
+      console.log("Authentication          : READY");
+      console.log("School Registration     : READY");
+      console.log("Administration          : READY");
+      console.log("Notifications           : READY");
+      console.log("Offline Sync            : READY");
+      console.log("QR Pass Management      : READY");
+      console.log("Hike Scanner            : READY");
+      console.log("Emergency SOS           : READY");
+      console.log("Hike Route Map          : READY");
+      console.log("Admin Chat              : READY");
+      console.log("Advanced Activity Logs  : READY");
 
       console.log(
-        "========================================"
+        "============== PHASE 2 ====================="
       );
 
+      console.log("Registration Checklist  : READY");
+      console.log("Live Event Schedule     : READY");
+      console.log("Registration Pack       : READY");
+      console.log("Staff Duty Roster       : READY");
+      console.log("Event Settings Centre   : READY");
+
+      console.log(
+        "============================================"
+      );
     });
 
   } catch (error) {
-
     console.error(
       "Server startup failed:",
       error.message
     );
 
     process.exit(1);
-
   }
 }
 
