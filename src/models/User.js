@@ -1,3 +1,4 @@
+
 import mongoose from "mongoose";
 
 const userSchema = new mongoose.Schema({
@@ -29,14 +30,31 @@ const userSchema = new mongoose.Schema({
 
   adminType: {
     type: String,
-    enum: ["main", "registration", "event", "checkpoint", null],     
+    enum: [
+      "main",
+      "registration",
+      "event",
+      "checkpoint",
+      null
+    ],
     default: null
+  },
+
+  // CUSTOM ACCOUNT AVATAR
+
+  avatarUrl: {
+    type: String,
+    trim: true,
+    default: "",
+    maxlength: 250,
+    match: /^(?:\/[A-Za-z0-9_-]+\.(png|jpe?g|webp|gif|svg))?$/i
   },
 
   isActive: {
     type: Boolean,
     default: true
   }
+
 }, { timestamps: true });
 
 export default mongoose.model("User", userSchema);
