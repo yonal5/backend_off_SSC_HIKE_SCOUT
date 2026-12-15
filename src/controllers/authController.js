@@ -14,19 +14,15 @@
 
   
   function publicUser(user) {
-    return {
+  return {
       id: user._id,
       name: user.name,
       email: user.email,
       role: user.role,
       adminType: user.adminType || null,
-      avatarUrl:
-        user.role === "admin"
-          ? user.avatarUrl || ""
-          : ""
+      avatarUrl: user.avatarUrl || "/school-logo.png"
     };
   }
-
 
   export async function register(req, res) {
     try {
