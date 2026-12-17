@@ -17,6 +17,7 @@ import connectDB from "./config/db.js";
 // ========================================
 
 import authRoutes from "./src/routes/authRoutes.js";
+import translationRoutes from "./src/routes/translationRoutes.js";
 import profileRoutes from "./src/routes/profileRoutes.js";
 import participantRoutes from "./src/routes/participantRoutes.js";
 import scoutRecordRoutes from "./src/routes/scoutRecordRoutes.js";
@@ -300,6 +301,8 @@ app.get("/api/health", (_req, res) => {
 // ========================================
 // UNKNOWN API ROUTES
 // ========================================
+
+app.use("/api/translate", translationRoutes);
 
 app.use("/api", (_req, res) => {
   res.status(404).json({
